@@ -93,22 +93,22 @@ nowhere else.
       matching in the title score 1.0000-5.0000 while the 8,731 matching
       elsewhere score 0.1000-2.4000 — the weighting separates the two
       populations on real data as designed.
-- [ ] 3.7 Apply to `azlibrary` — **GATED, do not treat this as the next
-      action.** By the user's decision on 2026-11-16, nothing reaches the
-      production database until the whole workflow is finished and tested
-      together: client (`azlibrary_react`), API (`azlibrary_api`) and database.
-      This column is populated on dev but no query reads it, so shipping it to
-      prod alone would change nothing a user can see while leaving prod in a
-      state nobody has tested end to end. Unblocks only once section 4 lands
-      and the three layers have been exercised together on dev.
+- [x] 3.7 Apply to `azlibrary`. Was gated on the whole workflow (user's
+      decision, 2026-11-16). Merged as #104 and applied to prod by 2026-12-03,
+      ahead of the API, during the rollout of the colleague's PRs. Confirmed
+      2026-12-03: prod answers `q=Billingsley&q_mode=deep` with 144
+      collections, which needs `kitchensink_search` to exist.
 
 ## 4. Follow-ups (not this change)
 
-- [ ] 4.1 **The real next step.** `azlibrary_api`: add a ranked `q` parameter reading
+- [x] 4.1 **The real next step.** `azlibrary_api`: add a ranked `q` parameter reading
       `kitchensink_search`, fix the `ORDER BY` precedence bug in
       `metadata.model.js` (ranks are prepended, so query-string order decides
       sort priority), and replace `sum(ts_rank_cd(...))` over
       `documents.documents` with `max()` or a length-normalized `sum()`.
+      **Done** as `ranked-metadata-search` in `azlibrary_api` (#129: `q`,
+      fixed rank precedence, `max(ts_rank_cd(...))`). Live on dev and prod
+      2026-12-02.
 - [x] 4.2 `azlibAdd/documents.js` indexed document text with a config-less
       `to_tsvector()`, taking the server's `default_text_search_config`
       (`pg_catalog.simple`) while the API queries as `english`. **Done**, on
@@ -118,16 +118,20 @@ nowhere else.
       change's design once carried for that defect (1,142, then 6,850) were
       both wrong; the stopword-based detector behind them is invalid, and the
       corrected count is in that change.
-- [ ] 4.3 `azlibConfigPG/schemas/01-public.sql` cannot build a database from
+- [~] 4.3–4.5 **Moved** on 2026-12-03 to the parked change
+      `repair-schema-build-and-triggers`, so they stay visible after this one is
+      archived. Original text kept below; 4.4 and 4.5 said "five" per-field
+      triggers, but there are four (title, author, keyword, series).
+  - 4.3 `azlibConfigPG/schemas/01-public.sql` cannot build a database from
       scratch: `lineage` and `lineage_removed` (lines 87 and 94) reference
       `collections`, which is not created until line 103. Found while building
       the test database for this change; unrelated to it, but it means
       `azlibConfigPG` is currently broken for new installs.
-- [ ] 4.4 `metadata.keyword_trigger()` raises `cannot extract elements from an
+  - 4.4 `metadata.keyword_trigger()` raises `cannot extract elements from an
       object` when `keywords` is not an array, so such a record cannot be
       inserted at all. `metadata.search_vector()` tolerates the shape; the
       trigger does not. Worth aligning when the five per-field triggers are
       converted to generated columns.
-- [ ] 4.5 Retire the five per-field tsvector triggers in favour of generated
+  - 4.5 Retire the five per-field tsvector triggers in favour of generated
       columns, removing the per-row temp-table churn that `migrations/README.md`
       already identifies as dominating migration cost.
