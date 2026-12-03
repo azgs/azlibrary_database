@@ -1,9 +1,15 @@
 ## Why
 
-`add-weighted-search-vector` turned up three defects in `azlibConfigPG` and the
-`metadata.azgs` triggers. None was part of that change, so they were moved
-here when it was archived on 2026-12-03 (its tasks 4.3–4.5). This is a parked
-record. Work on it has not started.
+Two finished changes turned up defects in `azlibConfigPG` and in the
+`metadata.azgs` schema and triggers that were outside their own scope. They
+were moved here when those changes were archived on 2026-12-03 so they stay
+visible:
+
+- items 1–3 from `add-weighted-search-vector` (its tasks 4.3–4.5);
+- items 4–5 from `ranked-metadata-search` in `azlibrary_api` (its follow-ups
+  4.2 and 4.3).
+
+This is a parked record. Work on it has not started.
 
 ## What Changes
 
@@ -37,11 +43,38 @@ function does the same job with no trigger. Converting the four follows the
 same pattern: preflight, migration, verify and a runbook, per
 `migrations/README.md`.
 
+**4. Nothing enforces one metadata row per collection.**
+`metadata.azgs` is 1:1 with `public.collections` in the data (confirmed on
+dev during `ranked-metadata-search`: 50 rows, 50 distinct collections), but
+the only unique index is the `metadata_id` primary key. Add
+`UNIQUE (collection_id)`, after a preflight shows no duplicates on each
+database. The API's `q` join is deliberately unaggregated, so a duplicate
+would show up as a repeated result. Once the constraint exists, the API's
+per-field rank joins can drop their `sum(...) GROUP BY`. That is a follow-on
+in `azlibrary_api`.
+
+**5. Author search reads only `authors[].person`.**
+Author objects carry `person`, `givenname`, `surname` and `organization`, but
+`metadata.author_trigger()` and `metadata.search_vector()` both read only
+`person`. A record such as `{"person": "", "surname": "Sherer",
+"givenname": "R.", "organization": "Bear Creek Mining CO"}` cannot be found by
+`author` or `q`. Measured during `ranked-metadata-search`: **344 collections
+on prod**, 45 on dev. Fix by falling back to `surname`/`givenname` and then
+`organization` when `person` is blank, in both functions. Do this together
+with item 3, because both rewrite the same columns.
+
+Measured at the same time, but not search defects: about 11,500 prod
+collections carry placeholder author records with every field null. That is
+missing metadata, and no query change fixes it. Seven author entries are bare
+strings rather than objects ("Test Dummy", "Callme Ishmael", "ddm"); they look
+like leftover test records.
+
 ## Capabilities
 
 ### New Capabilities
-<!-- None. Revisit when continuing: item 3 changes how the per-field columns
-are maintained and may warrant a delta to `metadata-search-index`. -->
+<!-- None. Revisit when continuing: items 3 and 5 change how the search
+columns are built and what they hold, and likely warrant a delta to
+`metadata-search-index`. -->
 
 ### Modified Capabilities
 <!-- None yet. -->
@@ -54,8 +87,10 @@ are maintained and may warrant a delta to `metadata-search-index`. -->
   They recompute `geom` and four; the sixth, `collectionsUpdate`, maintains
   lineage. Update that note when item 3 lands.
 - **API:** `azlibrary_api` still ranks `title`, `author`, `keyword` and
-  `series` against the per-field columns. Item 3 must keep their contents
-  identical, or record the difference as a deliberate change.
-- **Rollout:** item 3 rewrites every row of `metadata.azgs` and takes a table
-  lock, as the `kitchensink_search` migration did (about 15 s on prod). Dev
+  `series` against the per-field columns. Item 3 alone must keep their
+  contents identical. Item 5 changes `author_search` and `kitchensink_search`
+  on purpose. Record that change and its count (344 on prod) in the change's
+  verify step, so the two effects aren't confused.
+- **Rollout:** items 3 and 5 rewrite every row of `metadata.azgs` and take a
+  table lock, as the `kitchensink_search` migration did (about 15 s on prod). Dev
   first, then prod.
