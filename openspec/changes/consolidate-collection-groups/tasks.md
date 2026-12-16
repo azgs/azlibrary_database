@@ -85,8 +85,8 @@
       Earlier note, now superseded: `devazlib` was then replaced with a fresh copy
       of prod (taken 2026-12-16 09:52, 23,902 collections, unconsolidated), so
       patch 18 is **not** applied on the current dev and must be re-run there
-      as the rehearsal. The previous dev, with patch 18 applied, is kept as
-      `devazlib_old`.
+      as the rehearsal (done, see above). The previous dev, with patch 18
+      applied, was kept as `devazlib_old` and has since been removed.
       **Prod not yet done.** Unrelated finding on dev, left alone: 15,302
       untouched rows (all Arizona Department of Mines and Mineral Resources)
       carry `collection_group.id` 22, the id of Digital Geologic Maps, while
@@ -96,3 +96,29 @@
       Original text follows. Notify API and front-end consumers first: group names
       change in `/metadata` and `/collections`, and anything matching the old
       names stops matching. Prod is gated on the whole workflow.
+
+## 5. Clients (read from azlibrary_react, azlibrary_admin and azlibrary_api)
+
+- [ ] 5.1 **Companion change in `azlibrary_api`:** alias the 12 retired
+      abbreviations to their new groups in the metadata search path
+      (`verifyCollectionGroups()` and the `collection_group` filter, include and
+      `!` exclusion), so old links and scripts return results instead of a 400.
+      Ingest keeps rejecting retired names. Propose it there; do not edit that
+      repository from this change.
+- [ ] 5.2 **Gate production on 5.1.** Deploy order is API alias, then patch 18,
+      then any React change. Add this to the production step so the patch is not
+      run first.
+- [ ] 5.3 On dev, request `/metadata?collection_group=PPPP` and confirm it
+      returns the Outreach group's results once 5.1 is in, and that today
+      (without it) it returns the 400. Record both.
+- [ ] 5.4 Run the production patch at a quiet time and expect searches on
+      `AGCR` and `AGDM` to possibly error for about 30 seconds while the old and
+      new rows coexist. Confirm that on dev if it can be observed.
+- [ ] 5.5 **Optional, `azlibrary_react`:** sort the dropdown by name rather than
+      abbreviation, since abbreviations now carry less meaning. No change is
+      required for the new groups to appear.
+- [ ] 5.6 Notify, before production: the ten retired abbreviations and where
+      each goes; that `AGCR` and `AGDM` now mean the merged set; that CSV, RIS
+      and EndNote exports carry the new group names; and that new `perm_id`s in
+      merged groups use `OUTR`, `NEWS` or `USBM` prefixes while existing ones are
+      unchanged.

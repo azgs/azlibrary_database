@@ -95,12 +95,78 @@ files it silently under a group its author did not choose, and it is cheap to
 fix at the source. `azlibConvert/db.js` reads `public.initial_group_mapping`,
 which patch 6 dropped; that is a pre-existing defect and is left alone.
 
+This decision is about **ingest only**. Rejecting a write is safe; rejecting a
+read breaks users. For search the opposite holds, see "Consequences for
+clients".
+
 ### D6. Near-collision with `Digital Geologic Maps`
 
 The new "Arizona Geological Survey - Digital Maps" sits beside the unmerged
 "Arizona Geological Survey Digital Geologic Maps" (`ADGM`). They are different
 series. The preflight prints both so nobody merges the wrong pair by reading a
 list quickly.
+
+## Consequences for clients
+
+Read from `azlibrary_react`, `azlibrary_admin` and `azlibrary_api` on the
+branches checked out on 2026-12-16 (feature branches, so the deployed code may
+differ). Nothing in those repositories was changed.
+
+**The client contract is abbreviations, not names.** The React dropdown is
+filled from `GET /dicts/collection_groups` and sends the group's *abbreviation*
+as `collection_group`, with `ADMM` and `!ADMM` used to split the two site
+variants. `metadata.model.js` `verifyCollectionGroups()` requires each value to
+match exactly one `collection_group_abbrv` (case-sensitive) and rejects the
+request with `400 "Collection group not recognized"` otherwise, including for
+`!`-prefixed exclusions.
+
+| Effect | Cause | Severity |
+| --- | --- | --- |
+| Old links and scripts return a 400 (React shows a generic error banner; the select probably reads "All Collections" while the failed query named the old group, not read in full) | Ten abbreviations vanish: AGCM, AGMM, PPPP, DTES, AGSC, AGMS, AGFN, GMAG, BMIC, BMRI | **Breaks** |
+| Searches on `AGCR` and `AGDM` return the merged set (for example 146 becomes 252 on the dev copy) | Both abbreviations are reused by the new groups | Silent change |
+| Searches on `AGCR` or `AGDM` may error for about 30 seconds during the patch | Old and new rows briefly share an abbreviation and the lookup expects exactly one row (inferred from `db.one`, not tested) | Transient |
+| Citation exports (RIS `JO -`, EndNote `%J`), the Item page, and the CSV export show new group names | `Metadata.js`, `Item.js` and `csv.js` print `collection_group.name` | Intended, but visible |
+| Dropdown order changes | It sorts by abbreviation; `NEWS`, `OUTR`, `USBM` land elsewhere | Cosmetic |
+| New collections in merged groups get `OUTR-`, `NEWS-` or `USBM-` prefixes beside old ones | `make_perm_id()` uses the group's current abbreviation | Cosmetic |
+
+**Unaffected:** the `ADMM` site split (that group is untouched); item pages and
+permalinks (they use `perm_id`); the admin app, which builds its dropdown from
+the API, sends the group *name*, has no group-based search, and cannot be
+confused by the new names; and anything that parses a `perm_id` prefix, of
+which none was found in any of the three repositories.
+
+### C1. Resolve retired abbreviations in the API's search path
+
+Add a small alias table (the 12 retired abbreviation-to-new-group rows) that
+`verifyCollectionGroups()` and the `collection_group` filter consult, so an old
+link or script returns the merged group's results instead of a 400. Ingest
+keeps rejecting retired names (D5). This is a change in `azlibrary_api`, not in
+this repository, and it is the only mitigation for non-React consumers, since a
+fix inside React alone would not help scripts or direct API users.
+
+*Alternative: remap in React before sending.* Rejected as the sole fix: it
+does nothing for bookmarks that reach the API directly or for scripted
+consumers.
+
+*Alternative: accept the breakage and notify.* Possible, but the cost lands on
+people who cannot be reached, and the fix is small.
+
+### C2. Order of deployment
+
+1. `azlibrary_api` change that aliases retired abbreviations.
+2. Patch 18 on production.
+3. Optional React change (sort the dropdown by name).
+
+Reversing 1 and 2 leaves every old link returning a 400 from the moment the
+patch finishes.
+
+### C3. Not changed
+
+The patch keeps `AGCR` and `AGDM` for two of the new groups. Giving every new
+group a fresh abbreviation would remove the silent change above, but would
+retire two more abbreviations and add two more aliases; the reuse is kept
+because it keeps `perm_id`s that already begin `AGCR-` and `AGDM-` consistent
+with their group.
 
 ## Risks / Trade-offs
 

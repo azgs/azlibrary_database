@@ -53,7 +53,11 @@ Explicitly **not** in this change:
   called out in the design.
 - **No change to how new `perm_id`s are built.** New collections take their
   group's current abbreviation, as before.
-- **No alias table for retired group names.** See design.md.
+- **No alias table for retired group names in this repository.** Ingest
+  deliberately rejects them. The read path is different: old search links and
+  scripts break unless `azlibrary_api` resolves retired abbreviations, which is
+  a companion change in that repository. See "Consequences for clients" in
+  design.md.
 
 ## Capabilities
 
@@ -74,9 +78,15 @@ Explicitly **not** in this change:
   collection in the affected groups. The count is not known: database access
   was unavailable while drafting, so the preflight establishes it.
 - **Externally visible**: group names change in the `/metadata` and
-  `/collections` APIs and in any facet or filter on the front end. Consumers
-  that match on the old names will stop matching. This is the point of the
-  change, and it needs the same Notify step as the relicense.
+  `/collections` APIs, in the CSV export, and in the RIS and EndNote citation
+  exports (which write the group name as the journal). Consumers that match on
+  the old names will stop matching. This is the point of the change, and it
+  needs the same Notify step as the relicense.
+- **Clients, and the one real breakage**: the front end filters by group
+  *abbreviation*, and the API answers `400 Collection group not recognized` for
+  an abbreviation that no longer exists. Ten abbreviations disappear, so old
+  bookmarked or scripted searches fail unless the API aliases them first. See
+  "Consequences for clients" in design.md.
 - **Ingest**: `azlibAdd` looks the group up by name and fails if it is not
   found. A metadata file still carrying a retired name will be rejected rather
   than silently filed under nothing.
