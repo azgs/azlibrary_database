@@ -63,9 +63,7 @@ $$;
 --
 --   select g.collection_group_id, g.collection_group_name, g.collection_group_abbrv,
 --          count(distinct c.collection_id) as collections,
---          count(a.metadata_id)            as metadata_rows,
---          count(distinct c.collection_id) filter
---            (where not c.private and not c.removed and c.superseded_by is null) as public_current
+--          count(a.metadata_id)            as metadata_rows
 --   from public.collection_groups g
 --     left join public.collections c on c.collection_group_id = g.collection_group_id
 --     left join metadata.azgs a on a.collection_id = c.collection_id
@@ -73,7 +71,7 @@ $$;
 --   group by 1,2,3 order by 3, 1;
 --
 --   Expect 3 rows. (Read on the dev copy of prod, 2026-12-16: PEGC 3, GGIF 3,
---   AGS9 10 of which 7 public; re-read here.)
+--   AGS9 10, of which 7 are public and not removed; re-read here.)
 --
 -- 2. The targets, as they stand. Expect exactly 2 rows plus the Digital Maps row
 --    in query 2b; if AGCR is missing, patch 18 has not run.

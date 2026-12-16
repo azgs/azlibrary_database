@@ -178,10 +178,22 @@ groups; patch 18 takes it to 18 and patch 19 to 15.
       anything on `devazlib` or `azlibrary`.
 - [x] 6.8 Update `01-public.sql`: remove the `PEGC`, `GGIF` and `AGS9` seed rows and
       set the `AGCR` and `AGDM` descriptions to the text patch 19 writes.
-- [ ] 6.9 Dev: run patch 19's preflight, then apply it, on `devazlib` (already at
+- [x] 6.9 Dev: run patch 19's preflight, then apply it, on `devazlib` (already at
       patch 18). **Needs a fresh explicit go-ahead from the user for the write;
       the earlier approval to write to dev does not carry over.** Verify
       independently afterwards, as for patch 18.
+      **Done 2026-12-16** on `devazlib` (the fresh copy of prod at patch 18), with the
+      user's explicit go-ahead in that turn. Preflight first (read only): `PEGC` 3,
+      `GGIF` 3, `AGS9` 10 collections, none with a missing metadata row, no FK/JSON
+      disagreement, no collection without a group. Applied with `psql -f 19.sql` in
+      autocommit mode: 3 groups retired, 16 metadata rows rewritten in 1.3 s, 0 moved
+      directly, 2 descriptions updated, all assertions passed. Verified afterwards
+      in a separate read-only session: groups 18 to 15; collections 23,902 before and
+      after; the `perm_id` hash identical; the 16 records now sit in `AGCR` (6) and
+      `AGSP` (10); public and current counts `AGCR` 256 and `AGSP` 20; 0 FK/JSON
+      disagreements; 0 collections without a group; `AGSP` description unchanged;
+      backups hold 3 groups, 2 descriptions and 16 metadata rows. The API and React
+      checks on dev are still to do (tasks 5.x, and the React change's 5.x).
 - [ ] 6.10 Follow-ups in other places, each its own change and **not** done from
       here:
       - `azlibrary_api` `alias-retired-collection-groups`: the retired-abbreviation
