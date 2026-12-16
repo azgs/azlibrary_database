@@ -40,6 +40,14 @@ exist.
 - **WHEN** the consolidation has completed
 - **THEN** every collection formerly in U.S. Bureau of Mines (I.C.) or (R.I.) belongs to "U.S. Bureau of Mines"
 
+#### Scenario: Externally authored folios merged
+- **WHEN** the consolidation has completed
+- **THEN** every collection formerly in Troy L. Péwé Environmental Geology Collection or Geologic Investiation Folio belongs to "Arizona Geological Survey - Contributed Reports"
+
+#### Scenario: Special Paper 9 merged into Special Papers
+- **WHEN** the consolidation has completed
+- **THEN** every collection formerly in Arizona Geological Survey Special Paper 9 belongs to "Arizona Geological Survey Special Paper"
+
 #### Scenario: No collection is lost or ungrouped
 - **WHEN** the consolidation has completed
 - **THEN** the number of collections is unchanged
@@ -47,7 +55,7 @@ exist.
 
 #### Scenario: Groups outside the mapping are untouched
 - **WHEN** the consolidation has completed
-- **THEN** every group not named in the mapping, including "Arizona Geological Survey Digital Geologic Maps", still exists with its original collections
+- **THEN** every group not named in the mapping, including "Arizona Geological Survey Digital Geologic Maps", "State Survey Geothermal Data", "Arizona Department of Mines and Mineral Resources" and "Oil & Gas Publications", still exists with its original collections
 
 ### Requirement: A perm_id SHALL be immutable and its prefix SHALL carry no group meaning
 

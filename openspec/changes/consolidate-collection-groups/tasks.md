@@ -99,15 +99,18 @@
 
 ## 5. Clients (read from azlibrary_react, azlibrary_admin and azlibrary_api)
 
-- [ ] 5.1 **Companion change in `azlibrary_api`:** alias the 12 retired
-      abbreviations to their new groups in the metadata search path
+- [ ] 5.1 **Companion change in `azlibrary_api`:** alias the 13 retired
+      abbreviations (the ten from patch 18, plus `PEGC`, `GGIF` and `AGS9` from
+      patch 19) to their groups in the metadata search path
       (`verifyCollectionGroups()` and the `collection_group` filter, include and
       `!` exclusion), so old links and scripts return results instead of a 400.
-      Ingest keeps rejecting retired names. Propose it there; do not edit that
-      repository from this change.
-- [ ] 5.2 **Gate production on 5.1.** Deploy order is API alias, then patch 18,
-      then any React change. Add this to the production step so the patch is not
-      run first.
+      Ingest keeps rejecting retired names. **Proposed, implemented and pushed
+      there as `alias-retired-collection-groups` (commit `91adbcb`) for the ten of
+      patch 18 only; it needs the three entries from patch 19 (task 6.10).** Do
+      not edit that repository from this change.
+- [ ] 5.2 **Gate production on 5.1.** Deploy order is API alias, then patches 18
+      and 19, then any React change. Add this to the production step so a patch is
+      not run first.
 - [ ] 5.3 On dev, request `/metadata?collection_group=PPPP` and confirm it
       returns the Outreach group's results once 5.1 is in, and that today
       (without it) it returns the 400. Record both.
@@ -117,8 +120,69 @@
 - [ ] 5.5 **Optional, `azlibrary_react`:** sort the dropdown by name rather than
       abbreviation, since abbreviations now carry less meaning. No change is
       required for the new groups to appear.
-- [ ] 5.6 Notify, before production: the ten retired abbreviations and where
-      each goes; that `AGCR` and `AGDM` now mean the merged set; that CSV, RIS
+- [ ] 5.6 Notify, before production: the thirteen retired abbreviations and where
+      each goes; that `AGCR`, `AGDM` and `AGSP` now mean the merged set; that CSV, RIS
       and EndNote exports carry the new group names; and that new `perm_id`s in
       merged groups use `OUTR`, `NEWS` or `USBM` prefixes while existing ones are
       unchanged.
+
+## 6. Patch 19: merge `PEGC` and `GGIF` into `AGCR`, `AGS9` into `AGSP` (planned, not started)
+
+Everything here is unchecked on purpose. The figures below were read on the
+dev copy of prod on 2026-12-16 and **must be re-read in patch 19's own
+preflight**: `PEGC` 3 and `GGIF` 3 (all public), `AGS9` 10 (7 public, 3 removed
+test records), so `AGCR` 250 to 256 public and `AGSP` 13 to 20 public. Prod has 25
+groups; patch 18 takes it to 18 and patch 19 to 15.
+
+- [ ] 6.1 Write `azlibConfigPG/schemas/patches/19.sql` from `18.sql`, header
+      stating its purpose, that it assumes patch 18 has run, that it runs against
+      `devazlib` first, and that it is idempotent. It inserts no groups and stops
+      with a clear message if `Arizona Geological Survey - Contributed Reports`
+      does not exist.
+- [ ] 6.2 Its commented preflight: each of the three groups with its collection,
+      public, removed and `metadata.azgs` row counts; collections whose FK and
+      JSON group disagree; collections with no metadata row; the target groups
+      shown as untouched; `ADGM`, `SSGD`, `ADMM` and `OGPB` shown as outside the
+      mapping.
+- [ ] 6.3 **Input needed from the user: the Special Papers (`AGSP`)
+      description.** The stored text does not describe Special Papers and the group
+      now also holds Special Paper 9 (design D9). Patch 19 leaves the `AGSP`
+      description alone until this is supplied.
+- [ ] 6.4 Its own backup tables, with a suffix different from patch 18's (design
+      D8): the three retired groups, each moved collection's old group id and
+      `collection_group` object, and the old `AGCR` and `AGDM` descriptions.
+- [ ] 6.5 Batched JSON rewrite (a commit per batch), the FK update, the guarded
+      delete of the three groups, the idempotent `AGCR` and `AGDM` description
+      updates (text in design D9), and a commented ROLLBACK block restoring from
+      its own backups.
+- [ ] 6.6 Closing assertions that raise (design D10): no collection lost its group;
+      the three groups no longer exist; `AGCR` and `AGSP` grew by exactly the number
+      moved; `perm_id`s unchanged; every other group unchanged; FK and JSON agree.
+- [ ] 6.7 Prove it on a scratch Postgres database as for patch 18 (the fixture and
+      harness were in the session scratchpad: `fixture.sql`, `seed_groups.sql`,
+      `trigger_fn.sql`, `replay.sql`, `rollback.sql`; if they have been cleared,
+      rebuild from patch 13's trigger): apply patch 18 then 19, apply 19 a second
+      time and confirm it changes 0 rows, and exercise the ROLLBACK block.
+- [ ] 6.8 Update `01-public.sql`: remove the `PEGC`, `GGIF` and `AGS9` seed rows and
+      set the `AGCR` and `AGDM` descriptions to the text patch 19 writes.
+- [ ] 6.9 Dev: run patch 19's preflight, then apply it, on `devazlib` (already at
+      patch 18). **Needs a fresh explicit go-ahead from the user for the write;
+      the earlier approval to write to dev does not carry over.** Verify
+      independently afterwards, as for patch 18.
+- [ ] 6.10 Follow-ups in other places, each its own change and **not** done from
+      here:
+      - `azlibrary_api` `alias-retired-collection-groups`: the retired-abbreviation
+        map grows from ten to thirteen entries (`PEGC` and `GGIF` to `AGCR`,
+        `AGS9` to `AGSP`), the test that says "ten" and the spec text change, and it
+        must still be live on prod before either patch.
+      - `azlibrary_react` `hide-empty-groups-update-about`: the About list shows 13
+        groups, not 16; the `AGCR` entry names the Péwé and Folio material and the
+        `AGSP` entry mentions Special Paper 9; the dropdown change is unaffected.
+      - `About_Page_Draft.docx`: loses its `PEGC`, `GGIF` and `AGS9` entries, and
+        the `AGCR` and `AGSP` entries gain a sentence. A later tracked-changes edit
+        that needs the user's go-ahead.
+- [ ] 6.11 Production, in one maintenance window, only after the API alias change
+      (including 6.10) is live on prod and after the Notify step (5.6): read
+      patch 19's preflight on `azlibrary` **before** patch 18 runs, then run 18 and
+      19 back to back. **Needs a fresh explicit go-ahead from the user naming the
+      exact commands; no earlier approval carries over.**
