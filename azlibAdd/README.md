@@ -244,6 +244,22 @@ When a new collection is sucessfully imported, it is assigned a permanent ID (pe
 <collection group acronym>-<epoch time milliseconds>-<random number between 0 and 1000>
 ```
 
+The prefix is the abbreviation of the collection's group *at the time it was created*. A perm\_id is never rewritten afterwards, so a collection that later moves to another group keeps its original prefix. Do not use the prefix to work out which group a collection belongs to; use `collection_group.name` in its metadata.
+
+## Collection group
+
+`collection_group.name` in azgs.json must match the name of a row in the `collection_groups` table exactly, or the import fails. List the valid names with `select collection_group_name from public.collection_groups order by 1;`.
+
+Several earlier series were consolidated in patch 18, so these names are no longer valid:
+
+| Retired names | Use instead |
+| --- | --- |
+| Arizona Geological Survey Contributed Reports; ... Contributed Maps; ... - Miscellaneous Maps | Arizona Geological Survey - Contributed Reports |
+| Poster Publications; Down-To-Earth Series; Arizona Geological Survey Circulars | Arizona Geological Survey - Outreach Publications |
+| Arizona Geological Survey Digital Maps (DM); ... Map Series | Arizona Geological Survey - Digital Maps |
+| Arizona Geology - Fieldnotes Newsletters; Arizona Geology Magazine | Arizona Geological Survey - News |
+| US Bureau of Mines (I.C.); US Bureau of Mines (R.I) | U.S. Bureau of Mines |
+
 # Output directories
 
 The command line interface includes parameters for specifying both an archive directory (-a/--archive) for successfully imported collections and a failures directory (-f/--failure_directory) for storing collections that failed import.

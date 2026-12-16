@@ -44,6 +44,10 @@ Run the tool as follows:
 
 Each collection to be processed must have a directory called "metadata" in its top level. Inside that directory, there must be a file called either ISO19115.xml or ISO19139.xml (not case sensitive).
 
+# Collection group
+
+The `collection_group.name` written to azgs.json must match a row of the `collection_groups` table exactly, or azlibAdd will reject it. Several earlier series were consolidated; see "Collection group" in `azlibAdd/README.md` for the retired names and their replacements.
+
 # Output
 
 Output is a file called azgs.json in the top level directory of each collection processed. This file contains relevant data parsed from the xml.

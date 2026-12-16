@@ -32,6 +32,7 @@ create table if not exists public.users (
 );
 
 --Create the collection_groups table. This table is for defining the overarching funding/project that a set of data collections were collected under - e.g, StateMap 2017, NGGDP 2018. All collections must be associated with a collection_group. For older collections belonging to an unknown project, use "unknown legacy project"
+--Group membership is set by collection_group.name in a collection's metadata, not by the perm_id prefix (see make_perm_id below and patches/18.sql).
 CREATE TABLE collection_groups (
 	collection_group_id serial PRIMARY KEY,
 	collection_group_name text UNIQUE NOT NULL,
@@ -40,28 +41,23 @@ CREATE TABLE collection_groups (
 );
 INSERT INTO public.collection_groups (collection_group_name, collection_group_desc, collection_group_abbrv) VALUES ('Airphoto indexes', NULL, 'APIX');
 INSERT INTO public.collection_groups (collection_group_name, collection_group_desc, collection_group_abbrv) VALUES ('Arizona Geological Survey Open File Reports', 'Since 1973, our most prolific publication series used to fast-track release of field investigations.  ', 'AOFR');
-INSERT INTO public.collection_groups (collection_group_name, collection_group_desc, collection_group_abbrv) VALUES ('US Bureau of Mines (I.C.)', 'Select Arizona-based USBM-Investigation Circular documents.', 'BMIC');
+--The consolidated series groups (see openspec/changes/consolidate-collection-groups and patches/18.sql).
+--A perm_id prefix is the group abbreviation at the time a collection is created; it is never rewritten, so it may differ from the collection's current group.
+INSERT INTO public.collection_groups (collection_group_name, collection_group_desc, collection_group_abbrv) VALUES ('Arizona Geological Survey - Contributed Reports', 'Geologic reports and maps drafted by geologists not affiliated with AZGS, including the former Contributed Maps and Miscellaneous Maps series.', 'AGCR');
+INSERT INTO public.collection_groups (collection_group_name, collection_group_desc, collection_group_abbrv) VALUES ('Arizona Geological Survey - Outreach Publications', 'Conference posters, the Down-To-Earth booklet series, and AZGS circulars.', 'OUTR');
+INSERT INTO public.collection_groups (collection_group_name, collection_group_desc, collection_group_abbrv) VALUES ('Arizona Geological Survey - Digital Maps', 'Digital maps published by AZGS, including thematic environmental geology maps and the former Map Series.', 'AGDM');
+INSERT INTO public.collection_groups (collection_group_name, collection_group_desc, collection_group_abbrv) VALUES ('Arizona Geological Survey - News', 'Newsletters and magazines of the Arizona Geological Survey, 1971 to the present.', 'NEWS');
+INSERT INTO public.collection_groups (collection_group_name, collection_group_desc, collection_group_abbrv) VALUES ('U.S. Bureau of Mines', 'Select Arizona-based US Bureau of Mines Investigation Circulars and Research Investigation reports.', 'USBM');
 INSERT INTO public.collection_groups (collection_group_name, collection_group_desc, collection_group_abbrv) VALUES ('Arizona Geological Survey Digital Information', 'Spatial data in Arc/INFO, ArcView, or ArcGIS data format.  ', 'AGDI');
 INSERT INTO public.collection_groups (collection_group_name, collection_group_desc, collection_group_abbrv) VALUES ('Troy L. Péwé Environmental Geology Collection', 'Thematic environmental geology investigations of geologic hazards, landform, and groundwater maps for Phoenix, Arizona and environs.', 'PEGC');
-INSERT INTO public.collection_groups (collection_group_name, collection_group_desc, collection_group_abbrv) VALUES ('Arizona Geology - Fieldnotes Newsletters', 'Newsletter(s) of the Arizona Geological Survey - 1971 to the Present. Written for a general audience. ', 'AGFN');
-INSERT INTO public.collection_groups (collection_group_name, collection_group_desc, collection_group_abbrv) VALUES ('Arizona Geological Survey Contributed Reports', 'Geologic reports drafted by non-AZGS geologists since January 1989. ', 'AGCR');
-INSERT INTO public.collection_groups (collection_group_name, collection_group_desc, collection_group_abbrv) VALUES ('Arizona Geological Survey Contributed Maps', 'Geologic maps produced by geologists not affiliated with AZGS.  ', 'AGCM');
-INSERT INTO public.collection_groups (collection_group_name, collection_group_desc, collection_group_abbrv) VALUES ('Arizona Geological Survey - Miscellaneous Maps', 'Geologic maps produced by geologists not affiliated with AZGS; replaced by Contributed Maps series in January 1989.', 'AGMM');
 INSERT INTO public.collection_groups (collection_group_name, collection_group_desc, collection_group_abbrv) VALUES ('Arizona Geological Survey Special Paper', 'Geologic reports or maps frequently produced by non-AZGS geologists. ', 'AGSP');
-INSERT INTO public.collection_groups (collection_group_name, collection_group_desc, collection_group_abbrv) VALUES ('Poster Publications', 'Technical posters produced by AZGS Staff and presented at conferences and workshops.', 'PPPP');
 INSERT INTO public.collection_groups (collection_group_name, collection_group_desc, collection_group_abbrv) VALUES ('Oil & Gas Publications', 'A broad variety of reports and maps related to oil and gas resources in Arizona.  ', 'OGPB');
-INSERT INTO public.collection_groups (collection_group_name, collection_group_desc, collection_group_abbrv) VALUES ('Down-To-Earth Series', 'AZGS award-winning non-technical geology booklet series; 22 volumes .', 'DTES');
-INSERT INTO public.collection_groups (collection_group_name, collection_group_desc, collection_group_abbrv) VALUES ('Arizona Geological Survey Map Series', 'Geologic maps of Arizona published at variable scales. ', 'AGMS');
 INSERT INTO public.collection_groups (collection_group_name, collection_group_desc, collection_group_abbrv) VALUES ('Arizona Mine Files', 'Miscellaneous files of select Arizona mines from the files of the former Arizona Dept. of Mines and Mineral Resources. ', 'AZMR');
-INSERT INTO public.collection_groups (collection_group_name, collection_group_desc, collection_group_abbrv) VALUES ('Arizona Geological Survey Circulars', 'Comprises formal geologic maps and reports including bibliographies for metallic mineral districts for select Arizona counties.', 'AGSC');
-INSERT INTO public.collection_groups (collection_group_name, collection_group_desc, collection_group_abbrv) VALUES ('US Bureau of Mines (R.I)', 'Select Arizona-based Research Investigation reports of the US Bureau of Mines', 'BMRI');
 INSERT INTO public.collection_groups (collection_group_name, collection_group_desc, collection_group_abbrv) VALUES ('Geologic Investiation Folio', ' Environmental Geology of the McDowell Mountains Area, Maricopa County, Arizona.', 'GGIF');
 INSERT INTO public.collection_groups (collection_group_name, collection_group_desc, collection_group_abbrv) VALUES ('Arizona Geological Survey Special Paper 9', 'A compendium of presentations of the 48th Forum on the Geology of Industrial Minerals was held in Scottsdale, Arizona, April 30 - May 4, 2012.', 'AGS9');
 INSERT INTO public.collection_groups (collection_group_name, collection_group_desc, collection_group_abbrv) VALUES ('Arizona Geological Survey Bulletins', 'Formal geologic maps and reports; 200 volumes.', 'AGSB');
 INSERT INTO public.collection_groups (collection_group_name, collection_group_desc, collection_group_abbrv) VALUES ('Arizona Department of Mines and Mineral Resources', 'Digital publications and miscellaneous literature published by the Arizona Department of Mines and Mineral Resources.', 'ADMM');
 INSERT INTO public.collection_groups (collection_group_name, collection_group_desc, collection_group_abbrv) VALUES ('Arizona Geological Survey Digital Geologic Maps', 'Geologic maps typically at 1:24,000 scale and frequently accompanied by text reports. ', 'ADGM');
-INSERT INTO public.collection_groups (collection_group_name, collection_group_desc, collection_group_abbrv) VALUES ('Arizona Geological Survey Digital Maps (DM)', 'Thematic environmental geology maps and reports: - earth fissures, debris flows, and Holocene river maps', 'AGDM');
-INSERT INTO public.collection_groups (collection_group_name, collection_group_desc, collection_group_abbrv) VALUES ('Arizona Geology Magazine', 'A publication of the Arizona Geological Survey (AZGS)', 'GMAG');
 
 --For testing
 INSERT INTO public.collection_groups (collection_group_name, collection_group_desc, collection_group_abbrv) VALUES ('Test Group 01 - DO NOT USE', 'This collection group is for testing only', 'TST1');
@@ -129,6 +125,8 @@ EXECUTE format($$COMMENT ON TABLE collections IS 'Table create date: %s'$$, curr
 END
 $do$;
 
+--The perm_id prefix is the group's abbreviation at the moment the collection is created. It is an opaque identifier from then on: nothing
+--recomputes it, so after a collection changes group (see patches/18.sql) the prefix no longer matches and must not be used to infer the group.
 create or replace function make_perm_id() returns trigger as $$
 declare
 	cg text;
