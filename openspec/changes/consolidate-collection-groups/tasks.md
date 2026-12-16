@@ -134,36 +134,49 @@ preflight**: `PEGC` 3 and `GGIF` 3 (all public), `AGS9` 10 (7 public, 3 removed
 test records), so `AGCR` 250 to 256 public and `AGSP` 13 to 20 public. Prod has 25
 groups; patch 18 takes it to 18 and patch 19 to 15.
 
-- [ ] 6.1 Write `azlibConfigPG/schemas/patches/19.sql` from `18.sql`, header
+- [x] 6.1 Write `azlibConfigPG/schemas/patches/19.sql` from `18.sql`, header
       stating its purpose, that it assumes patch 18 has run, that it runs against
       `devazlib` first, and that it is idempotent. It inserts no groups and stops
       with a clear message if `Arizona Geological Survey - Contributed Reports`
       does not exist.
-- [ ] 6.2 Its commented preflight: each of the three groups with its collection,
+- [x] 6.2 Its commented preflight: each of the three groups with its collection,
       public, removed and `metadata.azgs` row counts; collections whose FK and
       JSON group disagree; collections with no metadata row; the target groups
       shown as untouched; `ADGM`, `SSGD`, `ADMM` and `OGPB` shown as outside the
       mapping.
-- [ ] 6.3 **Input needed from the user: the Special Papers (`AGSP`)
+- [ ] 6.3 **Deferred by the user (2026-12-16; the Bulletins/Special Papers overlap is being settled offline): the Special Papers (`AGSP`)
       description.** The stored text does not describe Special Papers and the group
       now also holds Special Paper 9 (design D9). Patch 19 leaves the `AGSP`
       description alone until this is supplied.
-- [ ] 6.4 Its own backup tables, with a suffix different from patch 18's (design
+- [x] 6.4 Its own backup tables, with a suffix different from patch 18's (design
       D8): the three retired groups, each moved collection's old group id and
       `collection_group` object, and the old `AGCR` and `AGDM` descriptions.
-- [ ] 6.5 Batched JSON rewrite (a commit per batch), the FK update, the guarded
+- [x] 6.5 Batched JSON rewrite (a commit per batch), the FK update, the guarded
       delete of the three groups, the idempotent `AGCR` and `AGDM` description
       updates (text in design D9), and a commented ROLLBACK block restoring from
       its own backups.
-- [ ] 6.6 Closing assertions that raise (design D10): no collection lost its group;
+- [x] 6.6 Closing assertions that raise (design D10): no collection lost its group;
       the three groups no longer exist; `AGCR` and `AGSP` grew by exactly the number
       moved; `perm_id`s unchanged; every other group unchanged; FK and JSON agree.
-- [ ] 6.7 Prove it on a scratch Postgres database as for patch 18 (the fixture and
+- [x] 6.7 Prove it on a scratch Postgres database as for patch 18 (the fixture and
       harness were in the session scratchpad: `fixture.sql`, `seed_groups.sql`,
       `trigger_fn.sql`, `replay.sql`, `rollback.sql`; if they have been cleared,
       rebuild from patch 13's trigger): apply patch 18 then 19, apply 19 a second
       time and confirm it changes 0 rows, and exercise the ROLLBACK block.
-- [ ] 6.8 Update `01-public.sql`: remove the `PEGC`, `GGIF` and `AGS9` seed rows and
+      **Done 2026-12-16** on a scratch local database (Postgres 17, a small fixture
+      with a stand-in for `collections_trigger()` that resolves the group by name
+      and stores null when nothing matches; 1,400 filler rows so the retired groups'
+      metadata rows span three batches): patch applied (`PEGC` 2, `GGIF` 2, `AGS9` 3
+      collections moved; `AGCR` 1 to 5, `AGSP` 2 to 5; perm_id hash unchanged; the
+      collection with no `collection_group.id` key kept none; `AGSP` description
+      untouched; the one collection with no metadata row moved directly); a second
+      run changed 0 rows and reported all assertions passed; the commented ROLLBACK
+      block restored the exact starting state, and re-applying afterwards gave the
+      same result as the first apply; run against a database with no `AGCR` it
+      stopped with "Has patch 18 been run?" before creating any backup table or
+      changing anything. **Not tested:** the real `collections_trigger()`, and
+      anything on `devazlib` or `azlibrary`.
+- [x] 6.8 Update `01-public.sql`: remove the `PEGC`, `GGIF` and `AGS9` seed rows and
       set the `AGCR` and `AGDM` descriptions to the text patch 19 writes.
 - [ ] 6.9 Dev: run patch 19's preflight, then apply it, on `devazlib` (already at
       patch 18). **Needs a fresh explicit go-ahead from the user for the write;
